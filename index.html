@@ -1,0 +1,64 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Label Diagnostic</title>
+<style>
+:root{--bg:#f2f4f8;--card:#fff;--ink:#141b2b;--mute:#667089;--line:#dbe0ea;--a:#2f55d4}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1420;--card:#192031;--ink:#eef1f8;--mute:#9aa5bd;--line:#2d374d;--a:#6f8cff}}
+*{box-sizing:border-box}body{margin:0 auto;max-width:520px;padding:14px;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif}
+header{position:sticky;top:0;background:var(--bg);padding:6px 0}h1{font-size:20px;margin:0 0 8px}
+#state{display:flex;align-items:center;gap:10px;font-weight:600}#dot{width:14px;height:14px;border-radius:50%;background:var(--mute)}
+section{background:var(--card);border-radius:14px;padding:14px;margin-top:12px}h2{font-size:16px;margin:0 0 8px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}label{font-size:13px;color:var(--mute)}
+input,select,textarea{width:100%;margin-top:3px;padding:10px;font-size:16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button{padding:12px;border:0;border-radius:10px;background:var(--a);color:#fff;font-size:15px}
+button.s{background:none;color:var(--a);border:1px solid var(--a)}
+</style></head><body>
+<header><h1>Label Diagnostic</h1><div id="state"><span id="dot"></span><span id="msg">Not connected</span></div></header>
+<section><h2>Connection</h2><select id="dev"></select>
+<div class="g" style="margin-top:10px"><button onclick="connect()">Connect</button><button class="s" onclick="getStatus()">Get status</button></div></section>
+<section><h2>Printer functions</h2><div class="g">
+<button onclick="calibrate()">Calibrate sensor</button><button onclick="send('SELFTEST')">Print test page</button>
+<button class="s" onclick="feed()">Feed one label</button><button class="s" onclick="send('\x1b!R')">Restart printer</button>
+<button class="s" onclick="factory()">Factory default</button></div></section>
+<section><h2>Configuration</h2><div class="g" id="form"></div>
+<div class="g" style="margin-top:12px"><button onclick="send(config())">Apply to printer</button><button class="s" onclick="save()">Save profile</button></div></section>
+<section><h2>Command tool</h2><textarea id="cmd" rows="3" placeholder="SELFTEST"></textarea>
+<button onclick="run()">Send command</button></section>
+
+<script>/* Common */
+const $=id=>document.getElementById(id), v=id=>$(id).value.trim();
+function show(t,c){$('msg').textContent=t;$('dot').style.background=c||'var(--mute)'}
+function send(t){Android.send(btoa((t+'\r\n').replace(/[^\x00-\xFF]/g,'')))}
+</script>
+
+<script>/* Configuration form */
+const F=[['speed','Speed',3],['density','Density (0-15)',8],['width','Width (mm)',89.5],['height','Height (mm)',12],
+['sensor','Media sensor',['GAP','BLINE','CONTINUOUS']],['gap','Gap (mm)',3],['gapoff','Gap offset (mm)',0],['tear','Tear off',['ON','OFF']],
+['ribbon','Ribbon',['ON','OFF']],['dir','Direction',['0','1']],['refx','Reference X (dots)',0],['refy','Reference Y (dots)',0],['offset','Offset (mm)',0],['shift','Shift Y (dots)',0]];
+let saved={};try{saved=JSON.parse(localStorage.getItem('cfg'))||{}}catch(e){}
+$('form').innerHTML=F.map(([i,n,d])=>`<label>${n}${Array.isArray(d)?`<select id="${i}">${d.map(o=>`<option>${o}</option>`).join('')}</select>`:`<input id="${i}" type="number" step="0.1" value="${d}">`}</label>`).join('');
+F.forEach(([i])=>{if(i in saved)$(i).value=saved[i]});
+function config(){const m=v('sensor')==='CONTINUOUS'?'GAP 0 mm,0 mm':`${v('sensor')} ${v('gap')} mm,${v('gapoff')} mm`;
+return [`SIZE ${v('width')} mm,${v('height')} mm`,m,`SPEED ${v('speed')}`,`DENSITY ${v('density')}`,`SET TEAR ${v('tear')}`,`SET RIBBON ${v('ribbon')}`,
+`DIRECTION ${v('dir')}`,`REFERENCE ${v('refx')},${v('refy')}`,`OFFSET ${v('offset')} mm`,`SHIFT ${v('shift')}`].join('\r\n')}
+function save(){localStorage.setItem('cfg',JSON.stringify(Object.fromEntries(F.map(([i])=>[i,v(i)]))));alert('Profile saved')}
+</script>
+
+<script>/* Bluetooth connection */
+function loadDevices(){$('dev').innerHTML=JSON.parse(Android.devices()).map(d=>`<option value="${d.mac}">${d.name.replace(/</g,'')}</option>`).join('')}
+function connect(){if(!v('dev'))return loadDevices();show('Connecting...');Android.connect(v('dev'))}
+loadDevices();
+</script>
+
+<script>/* Printer status */
+function getStatus(){Android.status()}
+function onStatus(c){if(c<0)return show('No status reply','#d33');
+const e=[[1,'Head open'],[2,'Paper jam'],[4,'Out of paper'],[8,'Out of ribbon'],[16,'Paused'],[32,'Printing'],[128,'Error']].filter(([b])=>c&b).map(x=>x[1]);
+show(e.join(', ')||'Ready',e.length?'#e08a00':'#1fa35b')}
+</script>
+
+<script>/* Printer functions */
+function calibrate(){const s=v('sensor');if(s==='CONTINUOUS')return alert('Continuous media needs no calibration');send(config()+'\r\n'+(s==='GAP'?'GAPDETECT':'BLINEDETECT'))}
+function feed(){send(config()+'\r\nFORMFEED')}
+function factory(){if(confirm('Erase all printer settings?'))send('INITIALPRINTER')}
+function run(){if(v('cmd'))send(v('cmd').replace(/\r?\n/g,'\r\n'))}
+</script></body></html>
