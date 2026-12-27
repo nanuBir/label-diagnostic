@@ -1,46 +1,66 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Label Diagnostic</title>
 <style>
-:root{--bg:#f2f4f8;--card:#fff;--ink:#141b2b;--mute:#667089;--line:#dbe0ea;--a:#2f55d4}
-@media(prefers-color-scheme:dark){:root{--bg:#0f1420;--card:#192031;--ink:#eef1f8;--mute:#9aa5bd;--line:#2d374d;--a:#6f8cff}}
-*{box-sizing:border-box}body{margin:0 auto;max-width:520px;padding:14px;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif}
-header{position:sticky;top:0;background:var(--bg);padding:6px 0}h1{font-size:20px;margin:0 0 8px}
-#state{display:flex;align-items:center;gap:10px;font-weight:600}#dot{width:14px;height:14px;border-radius:50%;background:var(--mute)}
-section{background:var(--card);border-radius:14px;padding:14px;margin-top:12px}h2{font-size:16px;margin:0 0 8px}
-.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}label{font-size:13px;color:var(--mute)}
-input,select,textarea{width:100%;margin-top:3px;padding:10px;font-size:16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
-button{padding:12px;border:0;border-radius:10px;background:var(--a);color:#fff;font-size:15px}
-button.s{background:none;color:var(--a);border:1px solid var(--a)}
+:root{--bg:#fff;--soft:#f4f5f6;--ink:#15171a;--mute:#7b818a;--line:#e8eaed;--a:#1f4fe0}
+@media(prefers-color-scheme:dark){:root{--bg:#101113;--soft:#1a1c1f;--ink:#f2f3f4;--mute:#8d939c;--line:#25282c;--a:#7397ff}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Roboto,system-ui,sans-serif}
+header{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;justify-content:space-between;align-items:center;padding:18px 20px 12px}
+h1{font-size:22px;font-weight:700;letter-spacing:-.02em;margin:0}#state{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
+#dot{width:8px;height:8px;border-radius:50%;background:#a3a9b2}
+main{max-width:520px;margin:0 auto;padding:0 20px 100px}#web{font-size:13px;color:#a55b00;margin-bottom:12px}
+#stage{background:var(--soft);border-radius:20px;padding:30px 18px 16px;text-align:center}
+#stage svg{width:100%;display:block}#tag{fill:#fff;stroke:#cdd1d7}#size{display:block;margin-top:18px;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+section{margin-top:28px}h2{font-size:13px;font-weight:500;color:var(--mute);margin:0 0 4px}
+.g{display:block}
+.g>button,label{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:54px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:var(--ink);font:400 16px Roboto,system-ui,sans-serif;text-align:left;padding:0}
+.g>button:active{background:var(--soft)}
+label input,label select{width:45%;border:0;background:none;color:var(--a);font:500 16px Roboto,system-ui,sans-serif;text-align:right;text-align-last:right;height:44px;padding:0}
+option{color:#15171a}
+select#dev,textarea{width:100%;background:var(--soft);color:var(--ink);border:0;border-radius:12px;padding:14px;font:15px Roboto,system-ui,sans-serif}
+[data-tab]>button,[data-tab] .g:last-child:not(#form)>button[onclick]{cursor:pointer}
+section>button,#dev~.g>button,#form~.g>button{display:block;width:100%;height:52px;margin-top:10px;border:0;border-radius:12px;background:var(--a);color:#fff;font:500 16px Roboto,system-ui,sans-serif;text-align:center}
+#dev~.g>button.s,#form~.g>button.s{background:var(--soft);color:var(--ink)}
+.g>button[onclick="factory()"]{color:#d13438}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--bg);border-top:1px solid var(--line);padding:8px 16px}
+nav button{flex:1;height:44px;border:0;border-radius:99px;background:none;color:var(--mute);font:500 14px Roboto,system-ui,sans-serif}
+nav button.on{background:var(--soft);color:var(--ink)}[hidden]{display:none!important}
 </style></head><body>
-<header><h1>Label Diagnostic</h1><div id="state"><span id="dot"></span><span id="msg">Not connected</span></div></header>
-<section><h2>Connection</h2><select id="dev"></select>
+<header><h1>Label Diagnostic</h1><div id="state"><span id="dot"></span><span id="msg">Not connected</span></div></header><main><div id="web" hidden>Browser preview only. Bluetooth works only in the installed APK.</div>
+<div id="stage" data-tab="home"><svg viewBox="0 0 300 44" role="img" aria-label="Label preview"><path id="tag" d="M8 2H190Q196 2 196 8V17H288a5 5 0 010 10H196V36Q196 42 190 42H8Q2 42 2 36V8Q2 2 8 2Z"/><path d="M76 5V39" stroke="#cdd1d7" stroke-dasharray="3 3"/><path d="M94 12v14m4-14v14m6-14v14m3-14v14m7-14v14m4-14v14m6-14v14m5-14v14m3-14v14m7-14v14m4-14v14" stroke="#15171a" stroke-width="2"/><text x="16" y="28" font-size="16" font-weight="700" fill="#15171a">VS</text><text x="94" y="37" font-size="10" fill="#15171a">12345678</text></svg><span id="size"></span></div>
+<section data-tab="home"><h2>Connection</h2><select id="dev"></select>
 <div class="g" style="margin-top:10px"><button onclick="connect()">Connect</button><button class="s" onclick="getStatus()">Get status</button></div></section>
-<section><h2>Printer functions</h2><div class="g">
+<section data-tab="home"><h2>Printer functions</h2><div class="g">
 <button onclick="calibrate()">Calibrate sensor</button><button onclick="send('SELFTEST')">Print test page</button>
 <button class="s" onclick="feed()">Feed one label</button><button class="s" onclick="send('\x1b!R')">Restart printer</button>
-<button class="s" onclick="factory()">Factory default</button></div></section>
-<section><h2>Configuration</h2><div class="g" id="form"></div>
+</div></section>
+<section data-tab="set"><h2>Configuration</h2><div class="g" id="form"></div>
 <div class="g" style="margin-top:12px"><button onclick="send(config())">Apply to printer</button><button class="s" onclick="save()">Save profile</button></div></section>
-<section><h2>Command tool</h2><textarea id="cmd" rows="3" placeholder="SELFTEST"></textarea>
+<section data-tab="con"><h2>Command tool</h2><textarea id="cmd" rows="3" placeholder="SELFTEST"></textarea>
 <button onclick="run()">Send command</button></section>
 
+</main><nav><button data-t="home">Printer</button><button data-t="set">Settings</button><button data-t="con">Console</button></nav>
+<script>/* Tabs */
+function tab(t){document.querySelectorAll('[data-tab]').forEach(e=>e.hidden=e.dataset.tab!==t);document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));scrollTo(0,0)}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.t));tab('home')
+</script>
 <script>/* Common */
+if(!window.Android){window.Android={devices:()=>'[]',connect(){},send(){alert('Install the APK to use Bluetooth')},status(){alert('Install the APK to use Bluetooth')}};document.getElementById('web').hidden=false}
 const $=id=>document.getElementById(id), v=id=>$(id).value.trim();
 function show(t,c){$('msg').textContent=t;$('dot').style.background=c||'var(--mute)'}
 function send(t){Android.send(btoa((t+'\r\n').replace(/[^\x00-\xFF]/g,'')))}
 </script>
 
 <script>/* Configuration form */
-const F=[['speed','Speed',3],['density','Density (0-15)',8],['width','Width (mm)',89.5],['height','Height (mm)',12],
+const F=[['speed','Speed',3],['density','Density (0-15)',8],['width','Width (mm)',100],['height','Height (mm)',15],
 ['sensor','Media sensor',['GAP','BLINE','CONTINUOUS']],['gap','Gap (mm)',3],['gapoff','Gap offset (mm)',0],['tear','Tear off',['ON','OFF']],
 ['ribbon','Ribbon',['ON','OFF']],['dir','Direction',['0','1']],['refx','Reference X (dots)',0],['refy','Reference Y (dots)',0],['offset','Offset (mm)',0],['shift','Shift Y (dots)',0]];
-let saved={};try{saved=JSON.parse(localStorage.getItem('cfg'))||{}}catch(e){}
+let saved={};try{saved=JSON.parse(localStorage.getItem('cfg2'))||{}}catch(e){}
 $('form').innerHTML=F.map(([i,n,d])=>`<label>${n}${Array.isArray(d)?`<select id="${i}">${d.map(o=>`<option>${o}</option>`).join('')}</select>`:`<input id="${i}" type="number" step="0.1" value="${d}">`}</label>`).join('');
 F.forEach(([i])=>{if(i in saved)$(i).value=saved[i]});
 function config(){const m=v('sensor')==='CONTINUOUS'?'GAP 0 mm,0 mm':`${v('sensor')} ${v('gap')} mm,${v('gapoff')} mm`;
 return [`SIZE ${v('width')} mm,${v('height')} mm`,m,`SPEED ${v('speed')}`,`DENSITY ${v('density')}`,`SET TEAR ${v('tear')}`,`SET RIBBON ${v('ribbon')}`,
 `DIRECTION ${v('dir')}`,`REFERENCE ${v('refx')},${v('refy')}`,`OFFSET ${v('offset')} mm`,`SHIFT ${v('shift')}`].join('\r\n')}
-function save(){localStorage.setItem('cfg',JSON.stringify(Object.fromEntries(F.map(([i])=>[i,v(i)]))));alert('Profile saved')}
+function save(){localStorage.setItem('cfg2',JSON.stringify(Object.fromEntries(F.map(([i])=>[i,v(i)]))));alert('Profile saved')}
 </script>
 
 <script>/* Bluetooth connection */
@@ -59,6 +79,8 @@ show(e.join(', ')||'Ready',e.length?'#e08a00':'#1fa35b')}
 <script>/* Printer functions */
 function calibrate(){const s=v('sensor');if(s==='CONTINUOUS')return alert('Continuous media needs no calibration');send(config()+'\r\n'+(s==='GAP'?'GAPDETECT':'BLINEDETECT'))}
 function feed(){send(config()+'\r\nFORMFEED')}
-function factory(){if(confirm('Erase all printer settings?'))send('INITIALPRINTER')}
-function run(){if(v('cmd'))send(v('cmd').replace(/\r?\n/g,'\r\n'))}
+function run(){if(/INITIALPRINTER|KILL|~!F/i.test(v('cmd')))return alert('This command is blocked to protect printer settings');if(v('cmd'))send(v('cmd').replace(/\r?\n/g,'\r\n'))}
+</script><script>/* Label size caption */
+function caption(){$('size').textContent=`${v('width')} × ${v('height')} mm, gap ${v('gap')} mm`}
+$('form').addEventListener('input',caption);caption()
 </script></body></html>
