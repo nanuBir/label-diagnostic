@@ -16,7 +16,7 @@ section{margin-top:28px}h2{font-size:13px;font-weight:500;color:var(--mute);marg
 .g>button:active{background:var(--soft)}
 label input,label select{width:45%;border:0;background:none;color:var(--a);font:500 16px Roboto,system-ui,sans-serif;text-align:right;text-align-last:right;height:44px;padding:0}
 option{color:#15171a}
-select#dev,textarea{width:100%;background:var(--soft);color:var(--ink);border:0;border-radius:12px;padding:14px;font:15px Roboto,system-ui,sans-serif}
+select#model,select#dev,textarea{width:100%;background:var(--soft);color:var(--ink);border:0;border-radius:12px;padding:14px;font:15px Roboto,system-ui,sans-serif}
 [data-tab]>button,[data-tab] .g:last-child:not(#form)>button[onclick]{cursor:pointer}
 section>button,#dev~.g>button,#form~.g>button{display:block;width:100%;height:52px;margin-top:10px;border:0;border-radius:12px;background:var(--a);color:#fff;font:500 16px Roboto,system-ui,sans-serif;text-align:center}
 #dev~.g>button.s,#form~.g>button.s{background:var(--soft);color:var(--ink)}
@@ -24,17 +24,21 @@ section>button,#dev~.g>button,#form~.g>button{display:block;width:100%;height:52
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--bg);border-top:1px solid var(--line);padding:8px 16px}
 nav button{flex:1;height:44px;border:0;border-radius:99px;background:none;color:var(--mute);font:500 14px Roboto,system-ui,sans-serif}
 nav button.on{background:var(--soft);color:var(--ink)}[hidden]{display:none!important}
+label input,label select{width:42%;height:42px;border:1px solid var(--line);border-radius:10px;background:var(--soft);text-align:left;text-align-last:left;padding:0 12px}
+label input:focus,label select:focus{outline:2px solid var(--a);border-color:transparent}
 </style></head><body>
 <header><h1>Label Diagnostic</h1><div id="state"><span id="dot"></span><span id="msg">Not connected</span></div></header><main><div id="web" hidden>Browser preview only. Bluetooth works only in the installed APK.</div>
 <div id="stage" data-tab="home"><svg viewBox="0 0 300 44" role="img" aria-label="Label preview"><path id="tag" d="M8 2H190Q196 2 196 8V17H288a5 5 0 010 10H196V36Q196 42 190 42H8Q2 42 2 36V8Q2 2 8 2Z"/><path d="M76 5V39" stroke="#cdd1d7" stroke-dasharray="3 3"/><path d="M94 12v14m4-14v14m6-14v14m3-14v14m7-14v14m4-14v14m6-14v14m5-14v14m3-14v14m7-14v14m4-14v14" stroke="#15171a" stroke-width="2"/><text x="16" y="28" font-size="16" font-weight="700" fill="#15171a">VS</text><text x="94" y="37" font-size="10" fill="#15171a">12345678</text></svg><span id="size"></span></div>
+<section data-tab="home"><h2>Printer model</h2><select id="model"></select></section>
 <section data-tab="home"><h2>Connection</h2><select id="dev"></select>
 <div class="g" style="margin-top:10px"><button onclick="connect()">Connect</button><button class="s" onclick="getStatus()">Get status</button></div></section>
 <section data-tab="home"><h2>Printer functions</h2><div class="g">
-<button onclick="calibrate()">Calibrate sensor</button><button onclick="send('SELFTEST')">Print test page</button>
-<button class="s" onclick="feed()">Feed one label</button><button class="s" onclick="send('\x1b!R')">Restart printer</button>
+<button onclick="calibrate()">Calibrate sensor</button><button onclick="testPage()">Print test page</button>
+<button class="s" onclick="feed()">Feed one label</button><button class="s" onclick="restart()">Restart printer</button>
 </div></section>
 <section data-tab="set"><h2>Configuration</h2><div class="g" id="form"></div>
 <div class="g" style="margin-top:12px"><button onclick="send(config())">Apply to printer</button><button class="s" onclick="save()">Save profile</button></div></section>
+<section data-tab="set"><h2>Remote support</h2><button onclick="shareCfg()">Share my settings</button><textarea id="code" rows="3" placeholder="Paste settings code here"></textarea><button onclick="importCfg()">Import settings</button></section>
 <section data-tab="con"><h2>Command tool</h2><textarea id="cmd" rows="3" placeholder="SELFTEST"></textarea>
 <button onclick="run()">Send command</button></section>
 
@@ -52,15 +56,20 @@ function send(t){Android.send(btoa((t+'\r\n').replace(/[^\x00-\xFF]/g,'')))}
 
 <script>/* Configuration form */
 const F=[['speed','Speed',3],['density','Density (0-15)',8],['width','Width (mm)',100],['height','Height (mm)',15],
-['sensor','Media sensor',['GAP','BLINE','CONTINUOUS']],['gap','Gap (mm)',3],['gapoff','Gap offset (mm)',0],['tear','Tear off',['ON','OFF']],
-['ribbon','Ribbon',['ON','OFF']],['dir','Direction',['0','1']],['refx','Reference X (dots)',0],['refy','Reference Y (dots)',0],['offset','Offset (mm)',0],['shift','Shift Y (dots)',0]];
-let saved={};try{saved=JSON.parse(localStorage.getItem('cfg2'))||{}}catch(e){}
+['sensor','Media sensor',['GAP','BLINE','CONTINUOUS']],['gap','Gap (mm)',3],['gapoff','Gap offset (mm)',0],['ribbon','Ribbon',['Keep','ON','OFF']],['dir','Direction',['0','1']],['refx','Reference X (dots)',0],['refy','Reference Y (dots)',0],['offset','Offset (mm)',0],['shift','Shift Y (dots)',0],['shiftx','Shift X (dots)',0],
+['post','Post-print action',['TEAR','PEEL','CUTTER','NONE']],['head','Head-up sensor',['Keep','ON','OFF']],['reprint','Reprint after error',['Keep','ON','OFF']],
+['page','Code page',['Keep','1252','850','437','UTF-8']],['country','Country code',['Keep','001','061','044']],['maxlen','Maximum length (mm)','']];
+let saved={};try{saved=JSON.parse(localStorage.getItem('cfg3'))||{}}catch(e){}
 $('form').innerHTML=F.map(([i,n,d])=>`<label>${n}${Array.isArray(d)?`<select id="${i}">${d.map(o=>`<option>${o}</option>`).join('')}</select>`:`<input id="${i}" type="number" step="0.1" value="${d}">`}</label>`).join('');
 F.forEach(([i])=>{if(i in saved)$(i).value=saved[i]});
-function config(){const m=v('sensor')==='CONTINUOUS'?'GAP 0 mm,0 mm':`${v('sensor')} ${v('gap')} mm,${v('gapoff')} mm`;
-return [`SIZE ${v('width')} mm,${v('height')} mm`,m,`SPEED ${v('speed')}`,`DENSITY ${v('density')}`,`SET TEAR ${v('tear')}`,`SET RIBBON ${v('ribbon')}`,
-`DIRECTION ${v('dir')}`,`REFERENCE ${v('refx')},${v('refy')}`,`OFFSET ${v('offset')} mm`,`SHIFT ${v('shift')}`].join('\r\n')}
-function save(){localStorage.setItem('cfg2',JSON.stringify(Object.fromEntries(F.map(([i])=>[i,v(i)]))));alert('Profile saved')}
+function config(){const s=v('sensor'),p=v('post');
+const c=[`SIZE ${v('width')} mm,${v('height')} mm`,s==='CONTINUOUS'?'GAP 0 mm,0 mm':`${s} ${v('gap')} mm,${v('gapoff')} mm`,
+`SPEED ${v('speed')}`,`DENSITY ${v('density')}`,'SET PEEL '+(p==='PEEL'?'ON':'OFF'),'SET CUTTER '+(p==='CUTTER'?'1':'OFF'),'SET TEAR '+(p==='TEAR'?'ON':'OFF'),
+`DIRECTION ${v('dir')}`,`REFERENCE ${v('refx')},${v('refy')}`,`OFFSET ${v('offset')} mm`,`SHIFT ${v('shiftx')},${v('shift')}`];
+const opt=(i,cmd)=>{if(v(i)&&v(i)!=='Keep')c.push(cmd+v(i))};
+opt('ribbon','SET RIBBON ');opt('head','SET HEAD ');opt('reprint','SET REPRINT ');opt('page','CODEPAGE ');opt('country','COUNTRY ');
+if(v('maxlen'))c.push(`LIMITFEED ${v('maxlen')} mm`);return c.join('\r\n')}
+function save(){localStorage.setItem('cfg3',JSON.stringify(Object.fromEntries(F.map(([i])=>[i,v(i)]))));alert('Profile saved')}
 </script>
 
 <script>/* Bluetooth connection */
@@ -81,6 +90,30 @@ function calibrate(){const s=v('sensor');if(s==='CONTINUOUS')return alert('Conti
 function feed(){send(config()+'\r\nFORMFEED')}
 function run(){if(/INITIALPRINTER|KILL|~!F/i.test(v('cmd')))return alert('This command is blocked to protect printer settings');if(v('cmd'))send(v('cmd').replace(/\r?\n/g,'\r\n'))}
 </script><script>/* Label size caption */
+$('form').addEventListener('focusin',e=>{if(e.target.tagName==='INPUT')setTimeout(()=>e.target.select(),50)});
 function caption(){$('size').textContent=`${v('width')} × ${v('height')} mm, gap ${v('gap')} mm`}
 $('form').addEventListener('input',caption);caption()
+</script><script>/* Printer models: TSPL or ZPL */
+const MODELS={TSPL:['Gobbler XP-T451B','4BARCODE 4B-2054TH','Xprinter XP-T451B','Xprinter XP-420B','Xprinter XP-460B','TSC TTP-244 Pro','TSC TE244','TSC DA210','Other TSPL printer'],
+ZPL:['Zebra GK420t','Zebra GC420t','Zebra ZD220','Zebra ZD230','Other ZPL printer (203 dpi)']};
+$('model').innerHTML=Object.entries(MODELS).map(([l,a])=>`<optgroup label="${l}">${a.map(m=>`<option data-l="${l}">${m}</option>`).join('')}</optgroup>`).join('');
+try{$('model').value=localStorage.getItem('model')||MODELS.TSPL[0]}catch(e){}
+$('model').onchange=()=>localStorage.setItem('model',$('model').value);
+const zpl=()=>$('model').selectedOptions[0].dataset.l==='ZPL';
+</script>
+<script>/* ZPL commands */
+function zplConfig(){const s=v('sensor'),r=v('ribbon');
+return '^XA'+`^PW${Math.round(v('width')*8)}^LL${Math.round(v('height')*8)}`+(s==='GAP'?'^MNY':s==='BLINE'?'^MNM':'^MNN')+(r==='ON'?'^MTT':r==='OFF'?'^MTD':'')+`^PR${parseInt(v('speed'))||3}`+'^JUS^XZ\r\n~SD'+String(Math.min(30,Math.max(0,parseInt(v('density'))*2||0))).padStart(2,'0')}
+const tsplConfig=config,tsplCalibrate=calibrate,tsplFeed=feed,tsplStatus=getStatus;
+config=()=>zpl()?zplConfig():tsplConfig();
+calibrate=()=>zpl()?send(zplConfig()+'\r\n~JC'):tsplCalibrate();
+feed=()=>zpl()?send('~PH'):tsplFeed();
+getStatus=()=>zpl()?alert('Live status is not available for ZPL printers yet'):tsplStatus();
+function testPage(){send(zpl()?'~WC':'SELFTEST')}
+function restart(){send(zpl()?'~JR':'\x1b!R')}
+const baseRun=run;run=()=>/\^JUF|\^JUN/i.test(v('cmd'))?alert('This command is blocked'):baseRun();
+</script>
+<script>/* Share and import settings */
+function shareCfg(){const d={model:v('model')};F.forEach(([i])=>d[i]=v(i));Android.share&&Android.share(JSON.stringify(d))}
+function importCfg(){try{const d=JSON.parse(v('code'));['model',...F.map(f=>f[0])].forEach(i=>{const x=String(d[i]??'');if(i in d&&/^[\w .()+-]*$/.test(x)){const e=$(i),old=e.value;e.value=x;if(e.tagName==='SELECT'&&e.value!==x)e.value=old}});$('model').onchange();caption();alert('Settings imported. Now tap Apply to printer.')}catch(e){alert('This code is not valid')}}
 </script></body></html>

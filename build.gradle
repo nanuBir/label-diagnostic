@@ -1,5 +1,7 @@
 plugins { id 'com.android.application' version '8.5.2' }
+copy { from 'icon.xml'; into 'res/drawable' }
 android {
+  sourceSets { main { res.srcDirs = ['res'] } }
   namespace 'com.bir.labeldiag'
   compileSdk 34
   defaultConfig { applicationId 'com.bir.labeldiag'; minSdk 23; targetSdk 34; versionCode 1; versionName '1.0' }

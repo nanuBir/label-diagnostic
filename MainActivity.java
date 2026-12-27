@@ -33,6 +33,10 @@ public class MainActivity extends Activity {
   private void js(String s) { runOnUiThread(() -> web.evaluateJavascript(s, null)); }
   private void show(String t) { js("show(" + JSONObject.quote(t) + ")"); }
 
+  @JavascriptInterface public void share(String text) {
+    startActivity(android.content.Intent.createChooser(new android.content.Intent(android.content.Intent.ACTION_SEND)
+      .setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text), "Share settings"));
+  }
   @JavascriptInterface public String devices() {
     JSONArray a = new JSONArray();
     try {
@@ -46,9 +50,14 @@ public class MainActivity extends Activity {
       try {
         if (socket != null) socket.close();
         socket = BluetoothAdapter.getDefaultAdapter().getRemoteDevice(mac).createRfcommSocketToServiceRecord(SPP);
-        socket.connect();
+        try { socket.connect(); }
+        catch (IOException first) {
+          socket.close();
+          socket = BluetoothAdapter.getDefaultAdapter().getRemoteDevice(mac).createInsecureRfcommSocketToServiceRecord(SPP);
+          socket.connect();
+        }
         show("Connected");
-      } catch (Exception e) { socket = null; show("Connection failed"); }
+      } catch (Exception e) { socket = null; show("Failed: " + e.getMessage()); }
     });
   }
   @JavascriptInterface public void send(String data) {
